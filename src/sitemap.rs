@@ -38,7 +38,7 @@ async fn web(conn: ConnectionInfo) -> HttpResponse {
 
 #[get("/sitemap-blogs.xml")]
 async fn blogs(conn: ConnectionInfo) -> Result<HttpResponse, AppErr> {
-    let base_url = format!("{}://{}/blogs/", conn.scheme(), conn.host());
+    let base_url = format!("{}://{}/blogs", conn.scheme(), conn.host());
 
     let conf = Config::get();
 
