@@ -1,10 +1,13 @@
-use std::sync::OnceLock;
+use std::{str::FromStr, sync::OnceLock};
+
+use serde::de::DeserializeOwned;
 
 #[derive(Debug)]
 /// `Heydari` Config
 pub struct Config {
     pub simurgh_pid: i64,
     pub melipayamak: String,
+    pub simurgh_base_url: reqwest::Url,
     pub simurgh: reqwest::Client,
     pub heimdall: reqwest::Client,
     pub iris: reqwest::Client,
@@ -36,9 +39,9 @@ impl Config {
         let pid = evar!("SIMURGH_PID").parse::<i64>().expect("bad SIMURGH_PID");
         let mut headers = reqwest::header::HeaderMap::new();
         headers.insert(
-            reqwest::header::AUTHORIZATION,
+            "x-simurgh-auth-project",
             reqwest::header::HeaderValue::from_str(&format!(
-                "project {pid}:{}",
+                "{pid}:{}",
                 evar!("SIMURGH_TOKEN")
             ))
             .expect("invalid simurgh header"),
@@ -52,13 +55,41 @@ impl Config {
         (pid, client)
     }
 
-    pub fn simurgh_url(&self, path: &str) -> String {
-        format!(
-            "{}/api/projects/{}{path}",
-            Self::SIMURGH_HOST,
-            self.simurgh_pid
-        )
+    pub async fn simurgh_get<T: DeserializeOwned>(
+        &self, url: reqwest::Url,
+    ) -> Option<T> {
+        let r = self.simurgh.get(url).send().await.ok()?;
+        match r.json::<T>().await {
+            Ok(v) => Some(v),
+            Err(e) => {
+                log::error!("{e:#?}");
+                None
+            }
+        }
     }
+
+    pub fn simurgh_url<I>(&self, segments: I) -> reqwest::Url
+    where
+        I: IntoIterator,
+        I::Item: AsRef<str>,
+    {
+        let mut url = self.simurgh_base_url.clone();
+        url.path_segments_mut()
+            .expect("host must be a base URL") // only fails for things like mailto:
+            .pop_if_empty()
+            .extend(segments)
+            .push("");
+        url
+    }
+
+    // pub fn simurgh_url(&self, path: &str) -> reqwest::Url {
+    //     reqwest::Url::from_str(format!(
+    //         "{}/api/projects/{}{path}",
+    //         Self::SIMURGH_HOST,
+    //         self.simurgh_pid
+    //     ))
+    //     .unwrap()
+    // }
 
     pub fn heimdall_client() -> reqwest::Client {
         let mut headers = reqwest::header::HeaderMap::new();
@@ -78,6 +109,12 @@ impl Config {
         let (simurgh_pid, simurgh) = Self::simurgh_client();
 
         Self {
+            simurgh_base_url: reqwest::Url::from_str(&format!(
+                "{}/api/projects/{}/",
+                Self::SIMURGH_HOST,
+                simurgh_pid
+            ))
+            .unwrap(),
             melipayamak: evar!("MELIPAYAMAK"),
             simurgh,
             simurgh_pid,

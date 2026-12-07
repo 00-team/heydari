@@ -2,6 +2,39 @@
 
 {% block title %}
 
+{% if data.category %}
+
+<title>دسته‌بندی {{ data.category.label }}</title>
+<meta name="description" content="{{ data.category.detail }}" />
+
+<meta property="og:title" content="وبلاگ صنایع تولیدی حیدری | دسته بندی {{ data.category.label }}">
+<meta property="og:description" content="{{ data.category.detail }}">
+<meta property="og:url" content="https://heydari-mi.com/blogs/categories/{{ data.category.slug }}">
+
+<meta name="twitter:title" content="وبلاگ صنایع تولیدی حیدری | دسته بندی {{ data.category.label }}">
+<meta name="twitter:description" content="{{ data.category.detail }}">
+
+<link rel="canonical" href="https://heydari-mi.com/blogs/categories/{{ data.category.slug }}">
+<link rel="alternate" hreflang="fa" href="https://heydari-mi.com/blogs/categories/{{ data.category.slug }}">
+<link rel="alternate" hreflang="x-default" href="https://heydari-mi.com/blogs/categories/{{ data.category.slug }}">
+
+{% elif data.tag %}
+
+<title>برچسب {{ data.tag.label }}</title>
+<meta name="description" content="{{ data.tag.detail }}" />
+
+<meta property="og:title" content="وبلاگ صنایع تولیدی حیدری | برچسب {{ data.tag.label }}">
+<meta property="og:description" content="{{ data.tag.detail }}">
+<meta property="og:url" content="https://heydari-mi.com/blogs/tags/{{ data.tag.slug }}">
+
+<meta name="twitter:title" content="وبلاگ صنایع تولیدی حیدری | برچسب {{ data.tag.label }}">
+<meta name="twitter:description" content="{{ data.tag.detail }}">
+
+<link rel="canonical" href="https://heydari-mi.com/blogs/tags/{{ data.tag.slug }}">
+<link rel="alternate" hreflang="fa" href="https://heydari-mi.com/blogs/tags/{{ data.tag.slug }}">
+<link rel="alternate" hreflang="x-default" href="https://heydari-mi.com/blogs/tags/{{ data.tag.slug }}">
+
+{% else %}
 <title>مقالات صنایع تولیدی حیدری</title>
 <meta name="description"
    content="مقالات تخصصی صنایع تولیدی حیدری درباره طراحی، تولید و انتخاب میز و صندلی‌های آموزشی و اداری. مطالعه مطالب برای کسب اطلاعات بیشتر." />
@@ -9,17 +42,26 @@
 <meta property="og:title" content="وبلاگ صنایع تولیدی حیدری | مقالات تخصصی مبلمان اداری و دکوراسیون">
 <meta property="og:description"
    content="در وبلاگ صنایع تولیدی حیدری، به بررسی نکات و مقالات تخصصی در زمینه مبلمان اداری، طراحی داخلی و بهبود فضای کاری پرداخته می‌شود.">
-<meta property="og:image" content="https://heydari-mi.com/static/image/logo.png">
 <meta property="og:url" content="https://heydari-mi.com/blogs">
+
+<meta name="twitter:title" content="وبلاگ صنایع تولیدی حیدری | مقالات تخصصی مبلمان اداری و دکوراسیون">
+<meta name="twitter:description" content="با مطالعه وبلاگ ما، از مقالات تخصصی در زمینه مبلمان اداری، طراحی داخلی و نکات بهبود فضای کاری بهره‌مند شوید.">
+
+<link rel="canonical" href="https://heydari-mi.com/blogs/">
+<link rel="alternate" hreflang="fa" href="https://heydari-mi.com/blogs/">
+<link rel="alternate" hreflang="x-default" href="https://heydari-mi.com/blogs/">
+{% endif %}
+
+
+
+<meta property="og:image" content="https://heydari-mi.com/static/image/logo.png">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fa_IR">
 <meta property="og:site_name" content="صنایع تولیدی حیدری">
 
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="وبلاگ صنایع تولیدی حیدری | مقالات تخصصی مبلمان اداری و دکوراسیون">
-<meta name="twitter:description"
-   content="با مطالعه وبلاگ ما، از مقالات تخصصی در زمینه مبلمان اداری، طراحی داخلی و نکات بهبود فضای کاری بهره‌مند شوید.">
 <meta name="twitter:image" content="https://heydari-mi.com/static/image/logo.png">
+
 
 {% endblock title %}
 
@@ -28,9 +70,6 @@
 <link href="/static/style/blogs/blogs.css" rel="stylesheet" />
 <link href="/simurgh-ssrs/style/blogs.css" rel="stylesheet" />
 
-<link rel="canonical" href="https://heydari-mi.com/blogs/">
-<link rel="alternate" hreflang="fa" href="https://heydari-mi.com/blogs/">
-<link rel="alternate" hreflang="x-default" href="https://heydari-mi.com/blogs/">
 
 {% endblock header %}
 
@@ -40,6 +79,6 @@
       style="background-image: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url(&quot;/static/image/header.webp&quot;);">
       <h1 class="header-title title_hero">مقالات حیدری</h1>
    </header>
-   {{ blogs_body | safe }}
+   {{ data.body | safe }}
 </main>
 {% endblock content %}

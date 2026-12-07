@@ -6,11 +6,11 @@ use sqlx::{
     Sqlite,
 };
 use std::ops;
-use utoipa::IntoParams;
 
 pub type Response<T> = Result<Json<T>, super::AppErr>;
 
-#[derive(Deserialize, IntoParams)]
+#[derive(Default, serde::Deserialize, utoipa::IntoParams)]
+#[serde(default)]
 pub struct ListInput {
     #[param(example = 0)]
     pub page: u32,

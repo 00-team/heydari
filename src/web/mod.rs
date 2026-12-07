@@ -4,7 +4,6 @@ use actix_web::middleware::NormalizePath;
 use actix_web::web::{self, Data, Path, Query};
 use actix_web::{get, routes, FromRequest, HttpRequest, HttpResponse, Scope};
 use minijinja::{context, path_loader, Environment};
-use serde::{Deserialize, Serialize};
 use sqlx::Sqlite;
 use std::collections::{HashMap, HashSet};
 use std::hash::RandomState;
@@ -16,6 +15,8 @@ use crate::models::product::{Product, ProductKind, ProductTag};
 use crate::models::user::User;
 use crate::models::{AppErr, ListInput};
 use crate::AppState;
+
+mod blogs;
 
 type Response = Result<HttpResponse, AppErr>;
 
@@ -43,7 +44,7 @@ async fn r_home(user: Option<User>, state: Data<AppState>) -> Response {
 //     Desc,
 // }
 
-#[derive(Deserialize, Debug)]
+#[derive(serde::Deserialize, Debug)]
 struct ProductsQuery {
     leg: Option<i64>,
     bed: Option<i64>,
@@ -306,82 +307,6 @@ async fn r_account_orders(
     Ok(HttpResponse::Ok().content_type(ContentType::html()).body(result))
 }
 
-#[get("/blogs")]
-async fn r_blogs(
-    user: Option<User>, rq: HttpRequest, state: Data<AppState>,
-) -> Response {
-    let tmpl = state.env.get_template("blogs/index.html")?;
-    let mut page = 0;
-
-    if let Ok(q) = Query::<ListInput>::extract(&rq).await {
-        page = q.page;
-    }
-
-    let conf = Config::get();
-    let url = conf.simurgh_url(&format!("/blogs-ssr/?page={page}"));
-
-    let res = 'r: {
-        let Ok(r) = conf.simurgh.get(url).send().await else { break 'r None };
-        r.text().await.ok()
-    }
-    .unwrap_or_default();
-
-    let result = tmpl.render(context! {
-        blogs_body => res,
-        user => user,
-    })?;
-    Ok(HttpResponse::Ok().content_type(ContentType::html()).body(result))
-}
-
-#[derive(Debug, Deserialize, Serialize)]
-#[serde(rename_all = "snake_case")]
-enum BlogStatus {
-    Draft,
-    Published,
-}
-
-#[derive(Debug, Deserialize, Serialize)]
-struct Blog {
-    id: i64,
-    slug: String,
-    status: BlogStatus,
-    author: Option<i64>,
-    project: Option<i64>,
-    category: Option<i64>,
-    created_at: i64,
-    updated_at: i64,
-    title: String,
-    detail: String,
-    html: String,
-    data: serde_json::Value,
-    read_time: i64,
-    thumbnail: Option<String>,
-}
-
-#[derive(Debug, Deserialize)]
-struct BlogSSRR {
-    blog: Blog,
-    html: String,
-}
-
-#[get("/blogs/{slug}")]
-async fn r_blog(
-    user: Option<User>, path: Path<(String,)>, state: Data<AppState>,
-) -> Response {
-    let tmpl = state.env.get_template("blog/index.html")?;
-
-    let conf = Config::get();
-    let url = conf.simurgh_url(&format!("/blogs-ssr/{}/", path.0));
-    let res = conf.simurgh.get(url).send().await?.json::<BlogSSRR>().await?;
-
-    let result = tmpl.render(context! {
-        blog_body => res.html,
-        blog => res.blog,
-        user => user
-    })?;
-    Ok(HttpResponse::Ok().content_type(ContentType::html()).body(result))
-}
-
 #[routes]
 #[get("/admin")]
 #[get("/admin/{path:.*}")]
@@ -440,9 +365,11 @@ pub fn router() -> impl HttpServiceFactory {
         .service(r_product)
         .service(r_contact)
         .service(r_about)
-        .service(r_blogs)
+        .service(blogs::r_blogs)
+        .service(blogs::r_categories)
+        .service(blogs::r_tags)
+        .service(blogs::r_blog)
         .service(r_login)
-        .service(r_blog)
         .service(r_account_profile)
         .service(r_account_orders)
         .service(r_admin_index)

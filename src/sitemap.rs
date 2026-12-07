@@ -35,8 +35,8 @@ async fn blogs(conn: ConnectionInfo) -> Result<HttpResponse, AppErr> {
 
     let conf = Config::get();
 
-    let url = format!("/blogs-sitemap/?base_url={base_url}");
-    let url = conf.simurgh_url(&url);
+    let mut url = conf.simurgh_url(["blogs", "sitemap"]);
+    url.query_pairs_mut().append_pair("base_url", &base_url);
 
     let res = conf.simurgh.get(url).send().await?.text().await?;
 
